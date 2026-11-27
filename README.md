@@ -20,6 +20,7 @@ No framework, no build step and no database. It works out of the box with **no A
 
 ## Features
 
+- **Bring your own profile.** Upload a resume (PDF, DOCX, TXT), import from your portfolio site, or paste text. AI organizes it into a clean profile without adding anything. Files are read in your browser.
 - **Paste a link or the text.** LinkedIn, Greenhouse, Lever, Indeed, Workable and most job pages are read automatically. You can also paste the description, or just type a target role such as "Frontend Developer".
 - **Six draft types:** Job Email (subject + body), Cover Letter, Upwork Proposal, LinkedIn Message, Follow-up, Referral Ask.
 - **Tone and length:** Professional, Friendly, Confident or Formal; Short, Standard or Detailed.
@@ -38,9 +39,13 @@ cd craft-now
 npx vercel dev
 ```
 
-Open the local URL, paste a job and press **Generate** (or <kbd>Ctrl</kbd> + <kbd>Enter</kbd>). That's it: the default provider needs no key.
+Open the local URL and:
 
-Then open **Settings → Your profile** and paste in your full resume or LinkedIn experience. The richer your profile, the better the drafts.
+1. **Add your profile.** The Profile panel opens on first visit. Upload your resume or LinkedIn PDF (on LinkedIn: More, then Save to PDF), import from your website, or paste text. Review it and save.
+2. **Paste a job** link or description.
+3. Press **Generate** (or <kbd>Ctrl</kbd> + <kbd>Enter</kbd>). The default provider needs no key.
+
+The richer your profile (achievements, numbers, links), the better the drafts. "Load example" shows a filled-in profile.
 
 ## AI providers
 
@@ -113,7 +118,8 @@ ES modules don't load from `file://`, so serve the folder:
 
 | What | Where |
 | --- | --- |
-| Default profile (the only facts the AI may use) | `js/profile.js`, or edit it in **Settings** |
+| Example profile and profile template | `js/profile.js` (users edit their own in **Profile**) |
+| Resume import (PDF / DOCX / TXT) | `js/resume.js` |
 | Writing rules, banned phrases, draft types, word counts, tones | `js/prompts.js` |
 | Providers and default models | `js/llm.js` |
 | Quick-refine buttons | `QUICK_REFINES` in `js/app.js` |
@@ -132,8 +138,9 @@ craft-now/
 ├── js/
 │   ├── app.js          UI, state, settings, history
 │   ├── llm.js          Multi-provider AI client
-│   ├── prompts.js      System prompt, draft types, output format
-│   └── profile.js      Default candidate profile
+│   ├── prompts.js      Writing rules, draft types, profile-import prompt
+│   ├── resume.js       Resume text extraction (pdf.js, mammoth)
+│   └── profile.js      Example profile and template
 ├── api/
 │   ├── fetch-job.js    Job page reader (Vercel function)
 │   └── llm.js          Relay for providers that block browser calls
@@ -144,7 +151,7 @@ craft-now/
 ## Privacy and security
 
 - **No server-side storage.** API keys, your profile and history live in your browser's `localStorage`, prefixed `craftnow:`. Clearing site data removes them. Anyone with access to your browser profile can read them.
-- **Your text goes to the AI provider.** The job text and your profile are sent to whichever provider you select.
+- **Your text goes to the AI provider.** The job text and your profile are sent to whichever provider you select. Uploaded resume files are read in the browser; only their extracted text is sent, and only if "Organize with AI" is on.
 - **The relay** passes keys through to an allowlisted set of providers and does not log or store them.
 - **The page reader** only fetches public `http(s)` URLs. It blocks localhost and private-network addresses, including on redirects.
 
