@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CraftNow</title>
+  <meta name="description" content="Paste a job link or description and get a tailored application email, cover letter, Upwork proposal or LinkedIn message." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23171A20'/><text x='16' y='22' font-family='Arial' font-size='16' font-weight='700' fill='white' text-anchor='middle'>C</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Universal Sans Display"', '"Universal Sans Text"', 'Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Helvetica', 'Arial', 'sans-serif'],
+          },
+          colors: {
+            ink: { DEFAULT: '#171A20', 2: '#393C41', 3: '#5C5E62', 4: '#8E8E8E' },
+            cloud: { DEFAULT: '#F4F4F4', 2: '#EEEEEE', 3: '#D0D1D2' },
+            electric: { DEFAULT: '#3E6AE1', dark: '#3457B1' },
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+
+  <!-- Nav -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur">
+    <div class="mx-auto flex h-14 max-w-[1400px] items-center justify-between px-4 sm:px-8">
+      <a href="./" class="wordmark">CRAFTNOW</a>
+      <nav class="flex items-center gap-1">
+        <span id="providerBadge" class="hidden px-3 text-xs text-ink-3 md:inline"></span>
+        <button id="historyBtn" class="nav-link">History</button>
+        <button id="settingsBtn" class="nav-link">Settings</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="px-4 pb-8 pt-10 text-center sm:pt-14">
+    <h1 class="text-[34px] font-medium leading-tight tracking-tight sm:text-[40px]">Craft Your Application</h1>
+    <p class="mt-2 text-sm text-ink-2">Paste a job. Get a draft that's ready to send.</p>
+  </section>
+
+  <main class="mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1fr)] gap-10 px-4 pb-16 sm:px-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-14">
+
+    <!-- Configurator -->
+    <section class="space-y-8">
+      <div>
+        <div class="mb-2 flex items-baseline justify-between">
+          <label for="jobInput" class="section-label">Job link or description</label>
+          <button id="clearBtn" class="text-xs text-ink-3 underline-offset-4 hover:text-ink hover:underline">Clear</button>
+        </div>
+        <textarea id="jobInput" rows="8" class="input resize-y leading-relaxed"
+          placeholder="Paste a LinkedIn, Indeed, Greenhouse or Upwork link&#10;&#10;or the full job description."></textarea>
+        <p id="inputHint" class="mt-2 text-xs text-ink-3"></p>
+      </div>
+
+      <div>
+        <label for="notes" class="section-label mb-2 block">Target role or instructions <span class="font-normal text-ink-4">Optional</span></label>
+        <input id="notes" class="input" placeholder="e.g. Frontend Developer role, recruiter is Sarah" />
+      </div>
+
+      <div>
+        <p class="section-label mb-3">Draft type</p>
+        <div id="typeOptions" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3"></div>
+      </div>
+
+      <div>
+        <p class="section-label mb-3">Tone</p>
+        <div id="toneSeg" class="segmented"></div>
+      </div>
+
+      <div>
+        <p class="section-label mb-3">Length</p>
+        <div id="lengthSeg" class="segmented"></div>
+      </div>
+
+      <div class="space-y-3">
+        <button id="generateBtn" class="btn btn-primary w-full">Generate</button>
+        <p id="status" class="hidden items-center justify-center gap-2 text-sm text-ink-2"></p>
+        <p class="text-center text-xs text-ink-4">Ctrl + Enter to generate</p>
+      </div>
+
+      <details id="jobSourceBox" class="hidden border-t border-cloud-2 pt-5">
+        <summary class="cursor-pointer select-none text-sm font-medium text-ink-2">Job text used <span id="jobSourceMeta" class="font-normal text-ink-4"></span></summary>
+        <pre id="jobSource" class="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded bg-cloud p-4 font-sans text-xs leading-relaxed text-ink-3"></pre>
+      </details>
+    </section>
+
+    <!-- Result -->
+    <section class="min-w-0">
+      <div id="emptyState" class="panel grid min-h-[520px] place-items-center bg-cloud text-center">
+        <div class="max-w-xs px-6">
+          <p class="text-lg font-medium">Your draft appears here</p>
+          <p class="mt-2 text-sm leading-relaxed text-ink-3">Every draft is tailored to the posting and uses only facts from your profile.</p>
+        </div>
+      </div>
+
+      <div id="errorBox" class="mb-6 hidden rounded border-l-2 border-[#E31937] bg-[#FDF2F3] px-4 py-3 text-sm text-ink-2"></div>
+
+      <div id="output" class="hidden space-y-10">
+        <!-- Match -->
+        <div>
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div class="min-w-0">
+              <p class="section-label text-ink-3">Job match</p>
+              <h2 id="aTitle" class="mt-1 truncate text-2xl font-medium"></h2>
+              <p id="aMeta" class="mt-1 text-sm text-ink-3"></p>
+            </div>
+            <div class="text-right">
+              <p class="text-[28px] font-medium leading-none"><span id="aScore"></span><span class="text-base text-ink-3">%</span></p>
+              <p class="mt-1 text-xs text-ink-3">Fit score</p>
+            </div>
+          </div>
+          <div class="mt-4 h-1 w-full overflow-hidden rounded-full bg-cloud-2"><div id="aBar" class="h-full rounded-full bg-ink transition-all duration-700" style="width:0"></div></div>
+          <div class="mt-6 grid gap-6 sm:grid-cols-2">
+            <div id="aMatchedWrap"><p class="mb-2 text-xs font-medium text-ink-2">You match</p><ul id="aMatched" class="space-y-1.5 text-sm"></ul></div>
+            <div id="aGapsWrap"><p class="mb-2 text-xs font-medium text-ink-2">Not claimed</p><ul id="aGaps" class="space-y-1.5 text-sm text-ink-3"></ul></div>
+          </div>
+        </div>
+
+        <!-- Draft -->
+        <div class="panel">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cloud-2 px-5 py-4 sm:px-6">
+            <h3 id="draftTitle" class="text-base font-medium"></h3>
+            <div class="flex flex-wrap gap-2">
+              <a id="mailtoBtn" class="btn btn-ghost hidden" target="_blank" rel="noopener">Open in mail</a>
+              <button id="regenBtn" class="btn btn-ghost">Regenerate</button>
+              <button id="copyAllBtn" class="btn btn-dark">Copy all</button>
+            </div>
+          </div>
+
+          <div class="space-y-5 px-5 py-5 sm:px-6">
+            <div id="subjectWrap">
+              <div class="mb-2 flex items-center justify-between">
+                <label for="subject" class="section-label">Subject</label>
+                <button data-copy="subject" class="copy-link">Copy</button>
+              </div>
+              <input id="subject" class="input font-medium" />
+            </div>
+            <div>
+              <div class="mb-2 flex items-center justify-between">
+                <label for="body" class="section-label">Body <span id="wordCount" class="font-normal text-ink-4"></span></label>
+                <button data-copy="body" class="copy-link">Copy</button>
+              </div>
+              <textarea id="body" class="input min-h-[360px] resize-y leading-[1.7]"></textarea>
+            </div>
+          </div>
+
+          <div class="border-t border-cloud-2 px-5 py-5 sm:px-6">
+            <p class="section-label mb-3">Refine</p>
+            <div id="quickRefines" class="mb-3 flex flex-wrap gap-2"></div>
+            <form id="refineForm" class="flex gap-2">
+              <input id="refineInput" class="input" placeholder="Your own tweak, e.g. lead with Health Mesh" />
+              <button class="btn btn-secondary shrink-0" type="submit">Apply</button>
+            </form>
+          </div>
+        </div>
+
+        <div id="tipsCard" class="hidden">
+          <p class="section-label mb-3">Before you send</p>
+          <ul id="tips" class="space-y-2 text-sm text-ink-2"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-cloud-2 px-4 py-6 text-center text-xs text-ink-4">
+    CraftNow © 2026 · Keys and profile stay in your browser
+  </footer>
+
+  <!-- Settings -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel">
+      <div class="flex items-center justify-between px-6 pb-2 pt-6 sm:px-8">
+        <h2 id="settingsTitle" class="text-2xl font-medium">Settings</h2>
+        <button class="close-btn" data-close aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="max-h-[72vh] space-y-8 overflow-y-auto px-6 py-4 sm:px-8">
+        <p id="settingsNotice" class="hidden rounded bg-cloud px-4 py-3 text-sm text-ink-2"></p>
+
+        <div>
+          <p class="section-label mb-3">AI provider</p>
+          <div id="providerOptions" class="grid gap-2.5 sm:grid-cols-2"></div>
+        </div>
+
+        <div>
+          <div class="mb-2 flex items-baseline justify-between">
+            <label for="apiKey" class="section-label"><span id="keyLabel">API key</span></label>
+            <a id="keyLink" href="#" target="_blank" rel="noopener" class="text-xs text-ink-3 underline underline-offset-4 hover:text-ink">Get a free key</a>
+          </div>
+          <div class="flex gap-2">
+            <input id="apiKey" type="password" autocomplete="off" spellcheck="false" class="input" />
+            <button id="toggleKey" type="button" class="btn btn-secondary shrink-0">Show</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="model" class="section-label mb-2 block">Model</label>
+          <div class="flex gap-2">
+            <input id="model" list="modelList" class="input" spellcheck="false" />
+            <datalist id="modelList"></datalist>
+            <button id="loadModels" type="button" class="btn btn-secondary shrink-0">Load models</button>
+          </div>
+          <p id="modelHint" class="mt-2 text-xs leading-relaxed text-ink-3"></p>
+        </div>
+
+        <div>
+          <div class="mb-2 flex items-baseline justify-between">
+            <label for="profile" class="section-label">Your profile</label>
+            <button id="resetProfile" type="button" class="text-xs text-ink-3 underline underline-offset-4 hover:text-ink">Reset to default</button>
+          </div>
+          <textarea id="profile" rows="14" class="input resize-y font-mono text-xs leading-relaxed"></textarea>
+          <p class="mt-2 text-xs text-ink-3">The only facts the AI may use. Paste your full resume or LinkedIn experience for stronger drafts.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 px-6 pb-6 pt-4 sm:px-8">
+        <button class="btn btn-secondary" data-close>Cancel</button>
+        <button id="saveSettings" class="btn btn-primary min-w-[120px]">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div id="historyDrawer" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="modal-backdrop" data-close></div>
+    <aside class="drawer">
+      <div class="flex items-center justify-between px-6 pb-4 pt-6">
+        <h2 id="historyTitle" class="text-xl font-medium">History</h2>
+        <button class="close-btn" data-close aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <ul id="historyList" class="flex-1 space-y-1 overflow-y-auto px-3"></ul>
+      <div class="px-6 py-4">
+        <button id="clearHistory" class="text-xs text-ink-3 underline underline-offset-4 hover:text-ink">Clear history</button>
+      </div>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

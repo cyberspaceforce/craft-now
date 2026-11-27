@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "api/llm.js": { "maxDuration": 60 },
+    "api/fetch-job.js": { "maxDuration": 20 }
+  }
+}
