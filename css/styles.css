@@ -27,6 +27,15 @@ body {
   color: var(--ink);
 }
 
+.org-line {
+  margin-top: 4px;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
 .nav-link {
   border-radius: var(--radius);
   padding: 6px 12px;

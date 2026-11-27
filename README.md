@@ -1,55 +1,89 @@
-# CraftNow
+<div align="center">
 
-Paste a job link or a job description and get a tailored draft you can copy and send:
+# CRAFTNOW
 
-- **Job Email** (subject + body, ready to send with your resume)
-- **Cover Letter**
-- **Upwork Proposal**
-- **LinkedIn Message**
-- **Follow-up** email
-- **Referral Ask**
+**Paste a job. Get a draft that's ready to send.**
 
-Each draft comes with a **job match analysis** (what you match, gaps, fit score) and short tips for before you send. Refine any draft in one click ("Shorter", "More confident"...) or with your own instruction.
+A tiny web app that turns any job link or job description into a tailored application email, cover letter, Upwork proposal or LinkedIn message, written only from facts in your own profile.
 
-Plain HTML, CSS and JavaScript, with Tailwind from the CDN. No build step. Minimal monochrome design (white canvas, #171A20 ink, one #3E6AE1 accent).
+<sub>A Cyberspace Force project</sub>
+
+</div>
+
+---
+
+## Why
+
+Every job posting deserves a tailored message, but writing one from scratch each time is slow. CraftNow reads the posting, works out what the employer actually cares about, matches it against your real experience, and writes a draft you can copy, tweak and send yourself.
+
+No framework, no build step and no database. It works out of the box with **no API key**.
+
+## Features
+
+- **Paste a link or the text.** LinkedIn, Greenhouse, Lever, Indeed, Workable and most job pages are read automatically. You can also paste the description, or just type a target role such as "Frontend Developer".
+- **Six draft types:** Job Email (subject + body), Cover Letter, Upwork Proposal, LinkedIn Message, Follow-up, Referral Ask.
+- **Tone and length:** Professional, Friendly, Confident or Formal; Short, Standard or Detailed.
+- **Job match analysis:** key requirements, what you match, gaps (never claimed in the draft) and a fit score.
+- **Tips before you send.** It picks up posting instructions such as a required subject line or code word.
+- **One-click refine:** Shorter, More confident, Stronger opening… or any instruction of your own. Manual edits are kept.
+- **Truth-only writing.** The prompt forbids invented experience, numbers and skills, and bans clichés like "passionate" or "I am writing to express my interest".
+- **History:** your last 40 drafts are saved in the browser and can be reopened and refined.
+- **Copy buttons** for the subject, the body or both, plus **Open in mail** when the posting lists an email address.
+- **Many AI providers**, including free Chinese models (DeepSeek, Qwen, GLM, Kimi, ERNIE) and a no-key option.
+
+## Quick start
+
+```bash
+cd craft-now
+npx vercel dev
+```
+
+Open the local URL, paste a job and press **Generate** (or <kbd>Ctrl</kbd> + <kbd>Enter</kbd>). That's it: the default provider needs no key.
+
+Then open **Settings → Your profile** and paste in your full resume or LinkedIn experience. The richer your profile, the better the drafts.
 
 ## AI providers
 
-Pick one in **Settings**. Keys are stored only in your browser.
+Choose one in **Settings**. Keys are stored only in your browser.
 
-| Provider | Models | Cost | Get a key |
+| Provider | Models | Cost | Key |
 | --- | --- | --- | --- |
-| **Free, no key** (default) | Pollinations: open GPT model without a key; DeepSeek, GLM, Kimi, Qwen with a free Pollinations key | Free. Keyless use allows about 1 draft per 45 s | Not needed (optional: enter.pollinations.ai) |
-| **OpenRouter** (recommended) | Baidu ERNIE, DeepSeek, Qwen, GLM, Kimi + other free models | `:free` models are free (rate limited); Chinese flash models cost a fraction of a cent per draft | openrouter.ai/keys |
-| **Zhipu GLM** | GLM Flash models | Free | open.bigmodel.cn |
-| **SiliconFlow** | Qwen, GLM, DeepSeek distills | Models tagged "Free" are free | cloud.siliconflow.cn |
-| **DeepSeek** | deepseek-chat, deepseek-reasoner | Very low cost | platform.deepseek.com |
-| **Qwen** (Alibaba DashScope) | qwen-plus, qwen-flash, qwen-max | Free starter quota | Alibaba Cloud Model Studio |
-| **Google Gemini** | Gemini Flash / Pro | Free tier | aistudio.google.com/apikey |
+| **Free, no key** *(default)* | Open GPT model; DeepSeek, GLM, Kimi, Qwen with a free key | Free, about 1 draft per 45 s without a key | Optional, [enter.pollinations.ai](https://enter.pollinations.ai) |
+| **OpenRouter** | Baidu ERNIE (free), DeepSeek, Qwen, GLM, Kimi and more | `:free` models are free; others a fraction of a cent per draft | [openrouter.ai/keys](https://openrouter.ai/keys) |
+| **Zhipu GLM** | GLM Flash models | Free | [open.bigmodel.cn](https://open.bigmodel.cn/usercenter/apikeys) |
+| **SiliconFlow** | Qwen, GLM, DeepSeek distills | Models tagged "Free" are free | [cloud.siliconflow.cn](https://cloud.siliconflow.cn/account/ak) |
+| **DeepSeek** | deepseek-chat, deepseek-reasoner | Very low cost | [platform.deepseek.com](https://platform.deepseek.com/api_keys) |
+| **Qwen** (Alibaba DashScope) | qwen-plus, qwen-flash, qwen-max | Free starter quota | [Alibaba Model Studio](https://bailian.console.alibabacloud.com/?apiKey=1) |
+| **Google Gemini** | Gemini Flash / Pro | Free tier | [aistudio.google.com](https://aistudio.google.com/apikey) |
 
-- **Load models** pulls the live model list from the provider. On OpenRouter, free Chinese models come first, then other free models, then the cheapest Chinese models. Model names change often, so use this instead of typing names.
-- If a saved model is retired, the app switches to a current one automatically and tells you.
-- Some providers (e.g. Zhipu) block direct browser calls. Those calls are relayed through `/api/llm`, a small Vercel function that only forwards to the providers above and never stores your key.
-- If you also save a **Gemini key**, it is used to read job links the built-in reader can't open, whatever provider you write with.
+- **Load models** pulls the provider's live model list. Model names change often, so use this rather than typing names.
+- **Automatic model switching:** if a saved model is retired, the app switches to a current one and tells you.
+- **Gemini for links:** a saved Gemini key is also used to read job links the built-in reader can't open, whichever provider writes the draft.
 
-## How job links are read
+## How it works
 
-1. `/api/fetch-job` (Vercel function) fetches the page server-side:
-   - LinkedIn job links → LinkedIn's public guest endpoint (no login needed), cleaned to title, company, location, criteria and description.
-   - Greenhouse, Lever, Indeed, Workable and similar → schema.org `JobPosting` data when present, otherwise cleaned page text.
-2. If that fails and a Gemini key is saved → Gemini's URL reader.
-3. Otherwise you're asked to paste the description text.
-
-No posting at all? Type the role in **Target role** (e.g. "Frontend Developer role") and it writes for that role.
-
-## Run locally
-
-ES modules don't load from `file://`, so use a local server:
-
-```bash
-npx vercel dev   # full experience: link reader + provider proxy
-npx serve .      # static only: paste job text; OpenRouter/SiliconFlow/DeepSeek/Qwen/Gemini still work
+```mermaid
+flowchart LR
+    A[Job link or text] --> B{Link?}
+    B -- yes --> C["/api/fetch-job<br/>server-side page reader"]
+    C -- failed --> D[Gemini URL reader<br/>if a Gemini key is saved]
+    C --> E[Job text]
+    D --> E
+    B -- no --> E
+    E --> F[Prompt:<br/>rules + your profile + job + draft type]
+    F --> G[Selected AI provider]
+    G --> H[JSON: analysis, subject, body, tips]
+    H --> I[Editable draft + match card]
 ```
+
+**Reading job links** (`api/fetch-job.js`):
+
+1. **LinkedIn** links are rewritten to LinkedIn's public guest endpoint, so no login is needed. The result is cleaned down to title, company, location, criteria and description.
+2. **Other job boards:** structured `JobPosting` data is used when the page has it, otherwise cleaned page text.
+3. If both fail and a Gemini key is saved, Gemini's URL reader tries.
+4. Otherwise you're asked to paste the description.
+
+**Calling AI providers** (`js/llm.js`): requests go straight from the browser. Providers that block browser requests (e.g. Zhipu) are relayed through `api/llm.js`, which only forwards to an allowlist of providers and never stores keys.
 
 ## Deploy to Vercel
 
@@ -57,31 +91,79 @@ npx serve .      # static only: paste job text; OpenRouter/SiliconFlow/DeepSeek/
 npx vercel --prod
 ```
 
-Or push to GitHub and import at vercel.com/new. Set **Root Directory** to `craft-now` if it's inside a larger repo. Framework preset: **Other**. No build command or environment variables needed.
+Or push to GitHub and import the repo at [vercel.com/new](https://vercel.com/new):
+
+| Setting | Value |
+| --- | --- |
+| Framework preset | Other |
+| Root directory | `craft-now` (if it sits inside a larger repo) |
+| Build command | *(none)* |
+| Environment variables | *(none)* |
+
+## Run locally
+
+ES modules don't load from `file://`, so serve the folder:
+
+| Command | What works |
+| --- | --- |
+| `npx vercel dev` | Everything: link reader and provider relay |
+| `npx serve .` | Pasted job text and all providers except Zhipu; links fall back to Gemini if a key is saved |
 
 ## Customize
 
 | What | Where |
 | --- | --- |
-| Default profile (the only facts the AI may use) | `js/profile.js` (or edit in Settings) |
-| Writing rules, draft types, tones, word counts | `js/prompts.js` |
-| Providers, default models | `js/llm.js` |
-| Quick refine buttons | `QUICK_REFINES` in `js/app.js` |
-| Colors, components | `css/styles.css` + Tailwind config in `index.html` |
+| Default profile (the only facts the AI may use) | `js/profile.js`, or edit it in **Settings** |
+| Writing rules, banned phrases, draft types, word counts, tones | `js/prompts.js` |
+| Providers and default models | `js/llm.js` |
+| Quick-refine buttons | `QUICK_REFINES` in `js/app.js` |
+| Colors and components | `css/styles.css` and the Tailwind config in `index.html` |
+
+**Adding a draft type:** add an entry to `DOC_TYPES` in `js/prompts.js` with a `label`, `hasSubject`, word ranges per length and a `guide`. The UI picks it up automatically.
+
+**Adding an OpenAI-compatible provider:** add it to `PROVIDERS` in `js/llm.js`. If it blocks browser calls, also add its base URL to `BASES` in `api/llm.js`.
 
 ## Project structure
 
 ```
 craft-now/
-├── index.html          UI (Tailwind CDN)
-├── css/styles.css      design tokens + components
+├── index.html          Page markup (Tailwind via CDN)
+├── css/styles.css      Design tokens and components
 ├── js/
-│   ├── app.js          UI logic, settings, history
-│   ├── llm.js          multi-provider client (Gemini + OpenAI-compatible)
-│   ├── prompts.js      system prompt, draft types, output format
-│   └── profile.js      default candidate profile
+│   ├── app.js          UI, state, settings, history
+│   ├── llm.js          Multi-provider AI client
+│   ├── prompts.js      System prompt, draft types, output format
+│   └── profile.js      Default candidate profile
 ├── api/
-│   ├── fetch-job.js    job page reader
-│   └── llm.js          CORS relay for LLM providers
-└── vercel.json         function timeouts
+│   ├── fetch-job.js    Job page reader (Vercel function)
+│   └── llm.js          Relay for providers that block browser calls
+├── vercel.json         Function timeouts
+└── package.json
 ```
+
+## Privacy and security
+
+- **No server-side storage.** API keys, your profile and history live in your browser's `localStorage`, prefixed `craftnow:`. Clearing site data removes them. Anyone with access to your browser profile can read them.
+- **Your text goes to the AI provider.** The job text and your profile are sent to whichever provider you select.
+- **The relay** passes keys through to an allowlisted set of providers and does not log or store them.
+- **The page reader** only fetches public `http(s)` URLs. It blocks localhost and private-network addresses, including on redirects.
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| "Couldn't read that link" | The page needs a login or blocks bots. Copy the description text and paste it instead. |
+| "Free service limit… try again in N seconds" | The keyless tier allows about one draft every 45 s. Wait, or add a free Pollinations key. |
+| "Rate limit reached" on OpenRouter | Free models are rate limited. Wait a minute or pick another model. |
+| "Model not found" | Open Settings and click **Load models**. The app usually switches automatically. |
+| "Did not return valid JSON" | Small models sometimes break the format. Retry or choose a larger model. |
+| Blank page locally | You opened `index.html` as a file. Use `npx vercel dev` or `npx serve .`. |
+| Zhipu fails locally | It blocks browser calls. Run with `npx vercel dev` or deploy. |
+
+## Tech
+
+Plain HTML, CSS and JavaScript (ES modules) · Tailwind CSS via CDN · Inter font · Vercel serverless functions (Node 18+)
+
+---
+
+<div align="center"><sub>CRAFTNOW · by Cyberspace Force</sub></div>
