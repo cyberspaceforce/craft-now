@@ -1,8 +1,8 @@
-// Default candidate profile — the ONLY source of truth the AI uses about you.
-// Editable inside the app (Settings → Your profile). Edits are saved in your browser.
-// Tip: paste your full resume / LinkedIn "Experience" section into the profile for richer drafts.
+// Example profile, offered via "Load example" in the Profile panel.
+// New users start with an empty profile and import their own resume.
+// The profile is the ONLY source of truth the AI uses about the candidate.
 
-export const DEFAULT_PROFILE = `Name: Muhammad Hammad
+export const EXAMPLE_PROFILE = `Name: Muhammad Hammad
 Title: Software Engineer (Frontend: React & React Native)
 Location: Pakistan
 Email: hammad.node@gmail.com
@@ -36,4 +36,32 @@ Tools: Git, VS Code, Firebase
 EDUCATION
 - Bachelor of Computer Science, COMSATS University Islamabad (Sep 2020 to Jul 2024)
   Solid foundation in software development, data structures, algorithms, and database management through coursework and hands-on projects.
+`;
+
+// Shown as the placeholder of an empty profile, and used as the target format when AI tidies an import.
+export const PROFILE_TEMPLATE = `Name:
+Title:
+Location:
+Email:
+Links: (portfolio, LinkedIn, GitHub)
+
+SUMMARY
+One or two lines about you.
+
+EXPERIENCE
+- Role, Company (Start to End)
+  What you built or achieved. Numbers help.
+  Stack: ...
+
+PROJECTS
+- Project name: link
+  What it does, your role, stack.
+
+SKILLS
+Languages: ...
+Frameworks: ...
+Tools: ...
+
+EDUCATION
+- Degree, School (Start to End)
 `;

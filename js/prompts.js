@@ -164,3 +164,27 @@ export const URL_EXTRACT_PROMPT = (url) => `Open this job posting URL and extrac
 Return plain text with: Job title, Company, Location / remote policy, Employment type, Salary (if shown), Recruiter/contact name (if shown), How to apply (email/instructions if shown), then the full description, responsibilities and requirements as written.
 Do not summarize away requirements. Do not add commentary.
 If the page cannot be accessed or does not contain a job posting, reply exactly: NO_JOB_FOUND`;
+
+// ---------- profile import ----------
+export const PROFILE_SYSTEM = `You convert resumes, LinkedIn exports and portfolio pages into a clean candidate profile.
+
+RULES
+1. Copy facts only. Never invent, infer or embellish employers, dates, titles, numbers, skills, links or achievements. If something is not in the source, leave it out.
+2. Keep every concrete detail: metrics, project names, links, tech stacks, dates, certifications, languages.
+3. Work done for an employer (including products built at a company) goes under that job in EXPERIENCE, not under PROJECTS. PROJECTS is for personal, freelance or open-source work, labelled as stated in the source.
+4. Use the section format of the TEMPLATE. Drop sections and fields that have no data; do not write placeholders like "N/A" or "...".
+5. Plain text only. No markdown, no bold, no headings with #. Use "- " for list items and two-space indentation for details.
+6. Ignore page noise: navigation, cookie banners, footers, "Download CV" buttons, testimonials.
+7. Output only the profile, nothing before or after it.`;
+
+export function buildProfilePrompt(raw, template) {
+  return `TEMPLATE (target format):
+"""
+${template.trim()}
+"""
+
+SOURCE (resume / profile text to convert):
+"""
+${raw.slice(0, 30000)}
+"""`;
+}

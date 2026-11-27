@@ -1,6 +1,10 @@
-import { DEFAULT_PROFILE } from './profile.js';
-import { DOC_TYPES, TONES, LENGTHS, SYSTEM_PROMPT, JSON_SHAPE, buildPrompt, buildRefinePrompt, URL_EXTRACT_PROMPT } from './prompts.js';
+import { EXAMPLE_PROFILE, PROFILE_TEMPLATE } from './profile.js';
+import {
+  DOC_TYPES, TONES, LENGTHS, SYSTEM_PROMPT, JSON_SHAPE, PROFILE_SYSTEM,
+  buildPrompt, buildRefinePrompt, buildProfilePrompt, URL_EXTRACT_PROMPT,
+} from './prompts.js';
 import { PROVIDERS, complete, listModels, parseJson, pickModel } from './llm.js';
+import { extractText, ACCEPTED } from './resume.js';
 
 /* ---------- storage ---------- */
 const store = {
@@ -40,7 +44,7 @@ const store = {
     /PROJECTS\n- Health Mesh \(live SaaS\): https:\/\/gethealthmesh\.site\n.*\n.*Performance\.\n/;
   const sdsolStack = 'Stack: React.js, React Native, TypeScript, Tailwind CSS, JavaScript.\n';
   if (!oldBlock.test(saved) || !saved.includes(sdsolStack)) return; // custom-edited: leave it to the user
-  const hmBlock = DEFAULT_PROFILE.match(/  Project at SDSol: Health Mesh[\s\S]*?Performance\.\n/)[0];
+  const hmBlock = EXAMPLE_PROFILE.match(/  Project at SDSol: Health Mesh[\s\S]*?Performance\.\n/)[0];
   store.set('profile', saved.replace(oldBlock, 'PERSONAL PROJECTS\n').replace(sdsolStack, sdsolStack + hmBlock));
 })();
 
@@ -52,7 +56,7 @@ function settings() {
     provider,
     apiKey: keys[provider] || '',
     model: models[provider] || PROVIDERS[provider].defaultModel,
-    profile: store.get('profile', DEFAULT_PROFILE) || DEFAULT_PROFILE,
+    profile: (store.get('profile', '') || '').trim(),
     geminiKey: keys.gemini || '',
     geminiModel: models.gemini || PROVIDERS.gemini.defaultModel,
   };
@@ -77,7 +81,7 @@ const el = (tag, cls, text) => {
   return n;
 };
 
-const QUICK_REFINES = ['Shorter', 'More confident', 'More formal', 'Warmer', 'Stronger opening', 'Add proof bullets', 'Emphasize React Native', 'Mention Health Mesh'];
+const QUICK_REFINES = ['Shorter', 'More confident', 'More formal', 'Warmer', 'Stronger opening', 'Add proof bullets', 'Lead with my best project', 'Less generic'];
 
 /* ---------- init ---------- */
 function init() {
@@ -124,7 +128,7 @@ function init() {
 
   $('#settingsBtn').onclick = () => openSettings();
   $('#saveSettings').onclick = saveSettings;
-  $('#resetProfile').onclick = () => ($('#profile').value = DEFAULT_PROFILE);
+  initProfilePanel();
   $('#toggleKey').onclick = () => {
     const i = $('#apiKey');
     i.type = i.type === 'password' ? 'text' : 'password';
@@ -145,7 +149,10 @@ function init() {
 
   updateProviderBadge();
   updateInputHint();
-  if (!ready(settings())) {
+  renderProfileBar();
+  if (!settings().profile) {
+    openProfile('Welcome! Start by adding your profile: upload your resume, import it from your website, or paste it below.');
+  } else if (!ready(settings())) {
     openSettings(`Add your ${PROVIDERS[settings().provider].label} API key, or switch to "Free, no key" to start right away.`);
   }
 }
@@ -296,6 +303,7 @@ async function ask(prompt, s, temperature) {
 async function onGenerate() {
   if (state.busy) return;
   const s = settings();
+  if (!s.profile) return openProfile('Add your profile first. Drafts are written only from facts in it.');
   if (!ready(s)) return openSettings(`Add your ${PROVIDERS[s.provider].label} API key, or switch to "Free, no key".`);
 
   const input = $('#jobInput').value.trim();
@@ -337,6 +345,7 @@ async function refine(instruction) {
   const out = state.outputs[state.type];
   if (!out) return toast('Generate a draft first', true);
   const s = settings();
+  if (!s.profile) return openProfile('Add your profile first.');
   if (!ready(s)) return openSettings('Add your API key first.');
 
   setBusy(true, `Refining: ${instruction.toLowerCase()}`);
@@ -510,7 +519,6 @@ function openSettings(notice) {
     keys: { ...(store.get('keys', {}) || {}) },
     models: { ...(store.get('models', {}) || {}) },
   };
-  $('#profile').value = settings().profile;
   const n = $('#settingsNotice');
   n.textContent = notice || '';
   n.classList.toggle('hidden', !notice);
@@ -591,14 +599,11 @@ async function loadModels(silent) {
 }
 
 function saveSettings() {
-  const profile = $('#profile').value.trim();
-  if (!profile) return toast('Profile cannot be empty', true);
   draft.keys[draft.provider] = $('#apiKey').value.trim();
   draft.models[draft.provider] = $('#model').value.trim() || PROVIDERS[draft.provider].defaultModel;
   store.set('provider', draft.provider);
   store.set('keys', draft.keys);
   store.set('models', draft.models);
-  store.set('profile', profile);
   closeModals();
   updateProviderBadge();
   toast('Settings saved');
@@ -607,6 +612,209 @@ function saveSettings() {
 function updateProviderBadge() {
   const s = settings();
   $('#providerBadge').textContent = ready(s) ? `${PROVIDERS[s.provider].label} · ${s.model}` : 'No API key';
+}
+
+/* ---------- profile ---------- */
+function profileName(profile) {
+  const named = profile.match(/^\s*Name:\s*(.+)$/im);
+  const first = profile.split('\n').find((l) => l.trim());
+  return (named ? named[1] : first || '').trim().slice(0, 48);
+}
+
+function renderProfileBar() {
+  const bar = $('#profileBar');
+  const p = settings().profile;
+  bar.innerHTML = '';
+  const left = el('span', 'min-w-0 truncate');
+  const btn = el('button', 'shrink-0 text-xs font-medium text-ink underline underline-offset-4');
+  btn.type = 'button';
+  btn.onclick = () => openProfile();
+  if (p) {
+    left.append(el('span', 'text-ink-3', 'Writing as '), el('span', 'font-medium', profileName(p) || 'your profile'));
+    btn.textContent = 'Edit profile';
+  } else {
+    left.append(el('span', 'text-ink-2', 'No profile yet. Drafts need your experience.'));
+    btn.textContent = 'Add profile';
+  }
+  bar.append(left, btn);
+}
+
+function initProfilePanel() {
+  $('#profileBtn').onclick = () => openProfile();
+  $('#profile').placeholder = PROFILE_TEMPLATE;
+  $('#profile').addEventListener('input', updateProfileWords);
+  $('#saveProfile').onclick = saveProfile;
+  $('#clearProfile').onclick = () => {
+    $('#profile').value = '';
+    updateProfileWords();
+    $('#profile').focus();
+  };
+  $('#loadExample').onclick = () => {
+    const box = $('#profile');
+    if (box.value.trim() && !confirm('Replace the current profile text with the example?')) return;
+    box.value = EXAMPLE_PROFILE.trim();
+    updateProfileWords();
+  };
+  $('#tidyProfile').onclick = () => {
+    const raw = $('#profile').value.trim();
+    if (!raw) return toast('Nothing to organize yet', true);
+    runTidy(raw);
+  };
+
+  const file = $('#resumeFile');
+  file.accept = ACCEPTED;
+  file.onchange = () => {
+    if (file.files[0]) importFile(file.files[0]);
+    file.value = '';
+  };
+  const drop = $('#dropZone');
+  drop.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      file.click();
+    }
+  });
+  // drop a file anywhere on the profile panel
+  const panel = $('#profileModal .modal-panel');
+  ['dragenter', 'dragover'].forEach((t) =>
+    panel.addEventListener(t, (e) => {
+      e.preventDefault();
+      drop.classList.add('dragover');
+    })
+  );
+  ['dragleave', 'drop'].forEach((t) => panel.addEventListener(t, () => drop.classList.remove('dragover')));
+  panel.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const f = e.dataTransfer?.files?.[0];
+    if (f) importFile(f);
+  });
+
+  $('#urlToggle').onclick = () => {
+    const form = $('#urlForm');
+    const open = form.classList.toggle('hidden') === false;
+    form.classList.toggle('flex', open);
+    $('#urlToggle').setAttribute('aria-pressed', String(open));
+    if (open) $('#profileUrl').focus();
+  };
+  $('#urlForm').onsubmit = (e) => {
+    e.preventDefault();
+    importUrl($('#profileUrl').value.trim());
+  };
+}
+
+function openProfile(notice) {
+  $('#profile').value = settings().profile;
+  updateProfileWords();
+  const n = $('#profileNotice');
+  n.textContent = notice || '';
+  n.classList.toggle('hidden', !notice);
+  setImportStatus('');
+  closeModals();
+  $('#profileModal').classList.remove('hidden');
+}
+
+function saveProfile() {
+  const p = $('#profile').value.trim();
+  if (!p) return toast('Add some profile text first', true);
+  store.set('profile', p);
+  closeModals();
+  renderProfileBar();
+  toast('Profile saved');
+}
+
+function updateProfileWords() {
+  const v = $('#profile').value.trim();
+  $('#profileWords').textContent = v ? ` · ${v.split(/\s+/).length} words` : '';
+}
+
+let importing = false;
+function setImportStatus(msg, isError = false) {
+  const s = $('#importStatus');
+  s.innerHTML = '';
+  s.classList.toggle('hidden', !msg);
+  s.classList.toggle('flex', !!msg);
+  if (!msg) return;
+  if (!isError && importing) s.append(el('span', 'spinner'));
+  s.append(el('span', isError ? 'text-[#E31937]' : '', msg));
+}
+
+async function importFile(f) {
+  if (importing) return;
+  importing = true;
+  setImportStatus(`Reading ${f.name}`);
+  try {
+    const text = await extractText(f);
+    await applyImport(text, f.name);
+  } catch (e) {
+    importing = false;
+    setImportStatus(e.message || String(e), true);
+  }
+}
+
+async function importUrl(url) {
+  if (importing) return;
+  if (!/^https?:\/\//i.test(url)) return setImportStatus('Enter a full link starting with https://', true);
+  if (/linkedin\.com\/in\//i.test(url)) {
+    return setImportStatus('LinkedIn blocks profile reading. On LinkedIn, click More, then Save to PDF, and upload that file instead.', true);
+  }
+  importing = true;
+  setImportStatus('Reading the page');
+  try {
+    let text = '';
+    try {
+      const r = await fetch('/api/fetch-job?url=' + encodeURIComponent(url));
+      if (r.ok) text = (await r.json()).text || '';
+    } catch {
+      /* API route unavailable locally */
+    }
+    const s = settings();
+    if (text.length < 200 && s.geminiKey) {
+      text = await complete({
+        provider: 'gemini', apiKey: s.geminiKey, model: s.geminiModel, temperature: 0.1, tools: [{ url_context: {} }],
+        prompt: `Open ${url} and copy all text about the person: name, title, contact links, experience, projects, skills, education. Plain text, no commentary. If the page can't be opened reply exactly: NO_PAGE`,
+      }).catch(() => '');
+      if (text.includes('NO_PAGE')) text = '';
+    }
+    if (text.length < 200) throw new Error("Couldn't read that page. Upload your resume or paste the text instead.");
+    await applyImport(text, new URL(url).hostname);
+  } catch (e) {
+    importing = false;
+    setImportStatus(e.message || String(e), true);
+  }
+}
+
+async function applyImport(text, source) {
+  $('#profile').value = text;
+  updateProfileWords();
+  if ($('#tidyAfterImport').checked) {
+    importing = false;
+    await runTidy(text, source);
+  } else {
+    importing = false;
+    setImportStatus(`Imported from ${source}. Review it, then Save profile.`);
+  }
+}
+
+async function runTidy(raw, source) {
+  const s = settings();
+  if (!ready(s)) return setImportStatus('Organizing needs an AI provider. Pick one in Settings, or save the raw text as is.', true);
+  importing = true;
+  setImportStatus('Organizing your profile with AI. This can take up to a minute.');
+  try {
+    let out = await complete({
+      provider: s.provider, apiKey: s.apiKey, model: s.model, temperature: 0.2,
+      system: PROFILE_SYSTEM, prompt: buildProfilePrompt(raw, PROFILE_TEMPLATE),
+    });
+    out = out.replace(/^```\w*\n?|```$/g, '').replace(/\*\*(.*?)\*\*/g, '$1').trim();
+    if (out.length < 60) throw new Error('The AI returned too little text.');
+    $('#profile').value = out;
+    updateProfileWords();
+    importing = false;
+    setImportStatus(`${source ? `Imported from ${source} and organized` : 'Organized'}. Check it's accurate, then Save profile.`);
+  } catch (e) {
+    importing = false;
+    setImportStatus(`Couldn't organize with AI (${e.message}). The raw text is kept; you can save it as is.`, true);
+  }
 }
 
 /* ---------- history ---------- */
