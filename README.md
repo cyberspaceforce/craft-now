@@ -64,16 +64,16 @@ Choose one in **Settings**. Keys are stored only in your browser.
 
 ```mermaid
 flowchart LR
-    A[Job link or text] --> B{Link?}
-    B -- yes --> C["/api/fetch-job<br/>server-side page reader"]
-    C -- failed --> D[Gemini URL reader<br/>if a Gemini key is saved]
-    C --> E[Job text]
+    A["Job link or text"] --> B{"Is it a link?"}
+    B -->|yes| C["Page reader (api/fetch-job)"]
+    B -->|no| E["Job text"]
+    C -->|read ok| E
+    C -->|failed| D["Gemini URL reader (if Gemini key saved)"]
     D --> E
-    B -- no --> E
-    E --> F[Prompt:<br/>rules + your profile + job + draft type]
-    F --> G[Selected AI provider]
-    G --> H[JSON: analysis, subject, body, tips]
-    H --> I[Editable draft + match card]
+    E --> F["Prompt with rules, your profile, job and draft type"]
+    F --> G["Selected AI provider"]
+    G --> H["Analysis, subject, body and tips"]
+    H --> I["Editable draft and match card"]
 ```
 
 **Reading job links** (`api/fetch-job.js`):
